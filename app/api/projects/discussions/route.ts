@@ -1,9 +1,17 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createClient as createServiceClient } from '@supabase/supabase-js';
+import { createNotification, getProjectAssignedUser } from '@/lib/notifications';
+
+export const dynamic = 'force-dynamic';
+
+const supabaseAdmin = createServiceClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
 export async function GET(request: Request) {
     try {
-        const supabase = await createClient();
         const { searchParams } = new URL(request.url);
         const projectId = searchParams.get('project_id');
 
@@ -13,16 +21,9 @@ export async function GET(request: Request) {
 
         console.log('Fetching discussions for project_id:', projectId);
         
-        const { data: messages, error } = await supabase
+        const { data: messages, error } = await supabaseAdmin
             .from('project_discussions')
-            .select(`
-                *,
-                profiles:sender_id (
-                    first_name,
-                    last_name,
-                    role
-                )
-            `)
+            .select('*')
             .eq('project_id', projectId)
             .order('created_at', { ascending: true });
 
@@ -31,14 +32,7 @@ export async function GET(request: Request) {
             throw error;
         }
 
-        console.log(`📂 Found ${messages?.length || 0} history messages for project ${projectId}`);
-
-        if (error) {
-            console.error('❌ FETCH HISTORY ERROR:', error);
-            throw error;
-        }
-
-        console.log(`📂 Found ${messages?.length || 0} history messages for project ${projectId}`);
+        console.log(`📂 Found ${messages?.length || 0} messages for project ${projectId}`);
         return NextResponse.json(messages || [], { status: 200 });
     } catch (error: any) {
         return NextResponse.json(
@@ -68,7 +62,8 @@ export async function POST(request: Request) {
             );
         }
 
-        const { data: newMessage, error } = await supabase
+        // Use admin client to bypass RLS for insert too
+        const { data: newMessage, error } = await supabaseAdmin
             .from('project_discussions')
             .insert({
                 project_id,
@@ -81,6 +76,19 @@ export async function POST(request: Request) {
             .single();
 
         if (error) throw error;
+
+        // Notification: new chat message to the assigned project user
+        const assignedUser = await getProjectAssignedUser(project_id);
+        if (assignedUser && assignedUser !== user.id) {
+            await createNotification({
+                userId: assignedUser,
+                title: `New message in project`,
+                message: (content || '').substring(0, 80) + ((content || '').length > 80 ? '...' : ''),
+                type: 'info',
+                module: 'projects',
+                actionUrl: '/dashboard/projects',
+            });
+        }
 
         return NextResponse.json({ message: 'Message added successfully', data: newMessage }, { status: 201 });
     } catch (error: any) {

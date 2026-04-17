@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getCurrentUser } from '@/app/lib/auth-utils';
 import { recordAuditLog } from '@/lib/audit';
+import { createNotification } from '@/lib/notifications';
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -121,6 +122,17 @@ export async function POST(request: Request) {
             null,
             { reference: refNumber, total_amount: totalDebit }
         );
+
+        // Notification: journal entry posted
+        await createNotification({
+            userId: profile.id,
+            title: `Journal ${refNumber} posted`,
+            message: `Amount: ${totalDebit.toFixed(2)} | ${lines.length} lines`,
+            type: 'success',
+            module: 'finance',
+            actionUrl: '/dashboard/finance/gl',
+            organizationId: profile.organization_id,
+        });
 
         return NextResponse.json({ message: 'Journal entry posted successfully', id: entry.id }, { status: 201 });
     } catch (error: any) {

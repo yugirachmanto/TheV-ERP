@@ -35,9 +35,9 @@ export default function PurchasingPage() {
                 iRes.json()
             ]);
 
-            setVendors(vData);
-            setOrders(oData);
-            setItems(iData);
+            setVendors(Array.isArray(vData) ? vData : []);
+            setOrders(Array.isArray(oData) ? oData : []);
+            setItems(Array.isArray(iData) ? iData : []);
             setSystemSettings(sData);
 
             if (user) {

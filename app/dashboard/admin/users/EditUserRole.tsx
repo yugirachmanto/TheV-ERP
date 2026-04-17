@@ -95,7 +95,7 @@ export default function EditUserRole({
                         style={{
                             width: '100%',
                             padding: '8px',
-                            background: 'var(--bg-body)',
+                            background: 'var(--bg-root)',
                             border: '1px solid var(--border-light)',
                             borderRadius: '4px',
                             color: 'var(--text-primary)',

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getCurrentUser } from '@/app/lib/auth-utils';
 import { recordAuditLog } from '@/lib/audit';
+import { createNotification } from '@/lib/notifications';
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -97,6 +98,17 @@ export async function POST(request: Request) {
             { status: 'unpaid' },
             { status: 'paid', journal_reference: refNumber }
         );
+
+        // Notification: payment received
+        await createNotification({
+            userId: profile.id,
+            title: `Payment received: ${invoice.invoice_number}`,
+            message: `Amount: ${invoice.amount}`,
+            type: 'success',
+            module: 'finance',
+            actionUrl: '/dashboard/finance/ar',
+            organizationId: profile.organization_id,
+        });
 
         return NextResponse.json({ message: 'Payment recorded and journal entry generated.', journal_ref: refNumber }, { status: 200 });
     } catch (error: any) {

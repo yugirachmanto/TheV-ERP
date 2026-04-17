@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { recordAuditLog } from '@/lib/audit';
+import { createNotification } from '@/lib/notifications';
 
 export async function GET() {
     try {
@@ -96,6 +97,17 @@ export async function POST(request: Request) {
             newProject
         );
 
+        // Notification: project created
+        const targetUser = assigned_user_id || user.id;
+        await createNotification({
+            userId: targetUser,
+            title: `New project: ${name}`,
+            message: `Type: ${type} | Status: ${status || 'Planning'}`,
+            type: 'success',
+            module: 'projects',
+            actionUrl: '/dashboard/projects',
+        });
+
         return NextResponse.json({ message: 'Project created successfully', data: newProject }, { status: 201 });
     } catch (error: any) {
         return NextResponse.json(
@@ -146,7 +158,7 @@ export async function PATCH(request: Request) {
 
         if (error) throw error;
 
-        // 4. Record Audit Log
+        // 4. Record Audit Log + Notification
         if (status && status !== oldProject?.status) {
             await recordAuditLog(
                 user.id,
@@ -156,6 +168,16 @@ export async function PATCH(request: Request) {
                 { status: oldProject?.status },
                 { status: updatedProject.status }
             );
+
+            const targetUser = oldProject?.assigned_user_id || user.id;
+            await createNotification({
+                userId: targetUser,
+                title: `Project "${oldProject?.name}" → ${status}`,
+                message: `Status changed from ${oldProject?.status} to ${status}`,
+                type: status === 'Closed' ? 'success' : 'info',
+                module: 'projects',
+                actionUrl: '/dashboard/projects',
+            });
         }
 
         if (assigned_user_id !== undefined && assigned_user_id !== oldProject?.assigned_user_id) {

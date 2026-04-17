@@ -14,8 +14,9 @@ export default function WarehousePage() {
         try {
             const res = await fetch('/api/procurement/orders');
             const data = await res.json();
-            // Only show APPROVED orders in the warehouse
-            setOrders(data.filter((o: any) => o.status === 'approved'));
+            if (Array.isArray(data)) {
+                setOrders(data.filter((o: any) => o.status === 'approved'));
+            }
         } catch (error) {
             console.error('Failed to fetch orders:', error);
         } finally {

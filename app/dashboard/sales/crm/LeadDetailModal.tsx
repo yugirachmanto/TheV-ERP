@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { formatDate, formatCurrency } from '@/app/lib/settings';
 
 interface Lead {
@@ -178,9 +179,9 @@ export default function LeadDetailModal({ lead, onClose, onStatusChange, onLeadU
     const statusCfg = STATUS_CONFIG[currentStatus] || { color: '#6b7280', bg: 'rgba(107,114,128,0.12)', label: currentStatus };
     const stepIndex = PIPELINE_STEPS.indexOf(currentStatus);
 
-    return (
+    return createPortal(
         <div
-            style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'stretch', justifyContent: 'flex-end' }}
+            style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'stretch', justifyContent: 'flex-end' }}
             onClick={onClose}
         >
             {/* Backdrop */}
@@ -189,7 +190,7 @@ export default function LeadDetailModal({ lead, onClose, onStatusChange, onLeadU
             {/* Side panel */}
             <div
                 style={{
-                    position: 'relative', zIndex: 1, width: '500px', maxWidth: '95vw',
+                    position: 'relative', zIndex: 1, width: '680px', maxWidth: '95vw',
                     background: 'var(--bg-surface)', borderLeft: '1px solid var(--border-light)',
                     display: 'flex', flexDirection: 'column', height: '100%',
                     animation: 'slideInRight 0.25s ease-out',
@@ -422,6 +423,7 @@ export default function LeadDetailModal({ lead, onClose, onStatusChange, onLeadU
                     to { transform: translateX(0); opacity: 1; }
                 }
             `}</style>
-        </div>
+        </div>,
+        document.body
     );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { recordAuditLog } from '@/lib/audit';
+import { createNotification } from '@/lib/notifications';
 
 import { getCurrentUser } from '@/app/lib/auth-utils';
 
@@ -82,6 +83,17 @@ export async function POST(request: Request) {
             null,
             { vendor_id, po_number, total_amount, line_count: lines.length }
         );
+
+        // Notification: PO created
+        await createNotification({
+            userId: profile.id,
+            title: `PO ${po_number} created`,
+            message: `Amount: ${total_amount} | ${lines.length} line items`,
+            type: 'success',
+            module: 'procurement',
+            actionUrl: '/dashboard/procurement/purchasing',
+            organizationId: profile.organization_id,
+        });
 
         return NextResponse.json({ message: 'Purchase Order created successfully', po_id: poId }, { status: 201 });
     } catch (error: any) {
@@ -181,6 +193,32 @@ export async function PATCH(request: Request) {
                 { status: po.status, total: po.total_amount },
                 { status: status || po.status, total: total_amount || po.total_amount }
             );
+        }
+
+        // Notification: PO status change
+        if (status && status !== po.status) {
+            const poOwner = po.user_id || profile.id;
+            if (status === 'approved') {
+                await createNotification({
+                    userId: poOwner,
+                    title: `PO ${po.po_number} approved`,
+                    message: `Approved by ${profile.first_name || 'Manager'}`,
+                    type: 'success',
+                    module: 'procurement',
+                    actionUrl: '/dashboard/procurement/purchasing',
+                    organizationId: profile.organization_id,
+                });
+            } else if (status === 'cancelled') {
+                await createNotification({
+                    userId: poOwner,
+                    title: `PO ${po.po_number} cancelled`,
+                    message: `Order has been cancelled`,
+                    type: 'warning',
+                    module: 'procurement',
+                    actionUrl: '/dashboard/procurement/purchasing',
+                    organizationId: profile.organization_id,
+                });
+            }
         }
 
         return NextResponse.json({ message: 'Order updated successfully' }, { status: 200 });

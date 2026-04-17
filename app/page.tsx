@@ -1,7 +1,271 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
+import * as THREE from 'three';
+import { useTheme } from '@/components/ThemeProvider';
+
+type DottedSurfaceProps = Omit<React.ComponentProps<'div'>, 'ref'>;
+
+function DottedSurface({ className, ...props }: DottedSurfaceProps) {
+	const { theme } = useTheme();
+
+	const containerRef = useRef<HTMLDivElement>(null);
+	const sceneRef = useRef<{
+		scene: THREE.Scene;
+		camera: THREE.PerspectiveCamera;
+		renderer: THREE.WebGLRenderer;
+		particles: THREE.Points[];
+		animationId: number;
+		count: number;
+	} | null>(null);
+
+	useEffect(() => {
+		if (!containerRef.current) return;
+
+		const SEPARATION = 150;
+		const AMOUNTX = 40;
+		const AMOUNTY = 60;
+
+		// Scene setup
+		const scene = new THREE.Scene();
+		scene.fog = new THREE.Fog(0xffffff, 2000, 10000);
+
+		const camera = new THREE.PerspectiveCamera(
+			60,
+			window.innerWidth / window.innerHeight,
+			1,
+			10000,
+		);
+		camera.position.set(0, 355, 1220);
+
+		const renderer = new THREE.WebGLRenderer({
+			alpha: true,
+			antialias: true,
+		});
+		renderer.setPixelRatio(window.devicePixelRatio);
+		renderer.setSize(window.innerWidth, window.innerHeight);
+		renderer.setClearColor(scene.fog.color, 0);
+
+		containerRef.current.appendChild(renderer.domElement);
+
+		// Create particles
+		const particles: THREE.Points[] = [];
+		const positions: number[] = [];
+		const colors: number[] = [];
+
+		// Create geometry for all particles
+		const geometry = new THREE.BufferGeometry();
+
+		for (let ix = 0; ix < AMOUNTX; ix++) {
+			for (let iy = 0; iy < AMOUNTY; iy++) {
+				const x = ix * SEPARATION - (AMOUNTX * SEPARATION) / 2;
+				const y = 0; // Will be animated
+				const z = iy * SEPARATION - (AMOUNTY * SEPARATION) / 2;
+
+				positions.push(x, y, z);
+				
+                // The landing page is always a dark, space-like background.
+                // We'll use bright, glowing colors. Using normalized [0, 1] for WebGL.
+                // Creating a mix of white and brand purple: #7c3aed
+                if ((ix + iy) % 3 === 0) {
+                    colors.push(0.48, 0.22, 0.93); // Purple accent
+                } else {
+                    colors.push(0.85, 0.85, 1.0); // Bright off-white/blue
+                }
+			}
+		}
+
+		geometry.setAttribute(
+			'position',
+			new THREE.Float32BufferAttribute(positions, 3),
+		);
+		geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+		// Create material
+		const material = new THREE.PointsMaterial({
+			size: 8,
+			vertexColors: true,
+			transparent: true,
+			opacity: 0.8,
+			sizeAttenuation: true,
+		});
+
+		// Create points object
+		const points = new THREE.Points(geometry, material);
+		scene.add(points);
+
+		let count = 0;
+		let animationId: number;
+
+		// Animation function
+		const animate = () => {
+			animationId = requestAnimationFrame(animate);
+
+			const positionAttribute = geometry.attributes.position;
+			const positions = positionAttribute.array as Float32Array;
+
+			let i = 0;
+			for (let ix = 0; ix < AMOUNTX; ix++) {
+				for (let iy = 0; iy < AMOUNTY; iy++) {
+					const index = i * 3;
+
+					// Animate Y position with sine waves
+					positions[index + 1] =
+						Math.sin((ix + count) * 0.3) * 50 +
+						Math.sin((iy + count) * 0.5) * 50;
+
+					i++;
+				}
+			}
+
+			positionAttribute.needsUpdate = true;
+
+			renderer.render(scene, camera);
+			count += 0.1;
+		};
+
+		// Handle window resize
+		const handleResize = () => {
+			camera.aspect = window.innerWidth / window.innerHeight;
+			camera.updateProjectionMatrix();
+			renderer.setSize(window.innerWidth, window.innerHeight);
+		};
+
+		window.addEventListener('resize', handleResize);
+
+		// Start animation
+		animate();
+
+		// Store references
+		sceneRef.current = {
+			scene,
+			camera,
+			renderer,
+			particles: [points],
+			animationId,
+			count,
+		};
+
+		// Cleanup function
+		return () => {
+			window.removeEventListener('resize', handleResize);
+
+			if (sceneRef.current) {
+				cancelAnimationFrame(sceneRef.current.animationId);
+
+				// Clean up Three.js objects
+				sceneRef.current.scene.traverse((object) => {
+					if (object instanceof THREE.Points) {
+						object.geometry.dispose();
+						if (Array.isArray(object.material)) {
+							object.material.forEach((material) => material.dispose());
+						} else {
+							object.material.dispose();
+						}
+					}
+				});
+
+				sceneRef.current.renderer.dispose();
+
+				if (containerRef.current && sceneRef.current.renderer.domElement) {
+					containerRef.current.removeChild(
+						sceneRef.current.renderer.domElement,
+					);
+				}
+			}
+		};
+	}, [theme]);
+
+	return (
+		<div
+			ref={containerRef}
+			style={{ pointerEvents: 'none', position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 }}
+			className={className}
+			{...props}
+		/>
+	);
+}
+
+export function BackgroundPaths({
+    title = "Background Paths",
+}: {
+    title?: string;
+}) {
+    const words = title.split(" ");
+
+    return (
+        <div className="hero">
+            <DottedSurface />
+
+            <div style={{ position: 'relative', zIndex: 10, maxWidth: '900px', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 2 }}
+                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%' }}
+                >
+                    <div className="hero__eyebrow">
+                        <span className="hero__eyebrow-dot" />
+                        Enterprise Resource Planning
+                    </div>
+
+                    <h1 className="hero__title" style={{ marginTop: '24px' }}>
+                        {words.map((word, wordIndex) => (
+                            <span
+                                key={wordIndex}
+                                style={{ display: 'inline-block', marginRight: wordIndex === words.length - 1 ? 0 : '16px' }}
+                            >
+                                {word.split("").map((letter, letterIndex) => (
+                                    <motion.span
+                                        key={`${wordIndex}-${letterIndex}`}
+                                        initial={{ y: 100, opacity: 0 }}
+                                        animate={{ y: 0, opacity: 1 }}
+                                        transition={{
+                                            delay:
+                                                wordIndex * 0.1 +
+                                                letterIndex * 0.03,
+                                            type: "spring",
+                                            stiffness: 150,
+                                            damping: 25,
+                                        }}
+                                        className="hero__title-gradient"
+                                        style={{ display: 'inline-block' }}
+                                    >
+                                        {letter}
+                                    </motion.span>
+                                ))}
+                            </span>
+                        ))}
+                    </h1>
+
+                    <p className="hero__subtitle">
+                        Unify your Finance, Manufacturing, Procurement and Sales in one
+                        beautifully integrated platform — built for speed, compliance, and scale.
+                    </p>
+
+                    <div className="hero__actions">
+                        <Link href="/register" className="hero__cta-primary">
+                            <span>Discover Excellence</span>
+                            <span style={{ marginLeft: '8px' }}>→</span>
+                        </Link>
+                        <Link href="/login" className="hero__cta-secondary">
+                            Sign In to Dashboard
+                        </Link>
+                    </div>
+
+                    <div className="hero__stat-strip" style={{ marginTop: '64px' }}>
+                        <div className="hero__stat"><span className="hero__stat-value">16+</span><span className="hero__stat-label">Core Modules</span></div>
+                        <div className="hero__stat"><span className="hero__stat-value">100%</span><span className="hero__stat-label">Double-Entry GL</span></div>
+                        <div className="hero__stat"><span className="hero__stat-value">Real-Time</span><span className="hero__stat-label">Financial Data</span></div>
+                        <div className="hero__stat"><span className="hero__stat-value">Role-Based</span><span className="hero__stat-label">Access Control</span></div>
+                    </div>
+                </motion.div>
+            </div>
+        </div>
+    );
+}
 
 const features = [
     {
@@ -204,31 +468,8 @@ export default function LandingPage() {
                 </div>
             </nav>
 
-            {/* Hero */}
-            <section className="hero">
-                <div className="hero__eyebrow">
-                    <span className="hero__eyebrow-dot" />
-                    Enterprise Resource Planning
-                </div>
-                <h1 className="hero__title">
-                    Intelligent ERP for{' '}
-                    <span className="hero__title-gradient">Modern Enterprise</span>
-                </h1>
-                <p className="hero__subtitle">
-                    Unify your Finance, Manufacturing, Procurement and Sales in one
-                    beautifully integrated platform — built for speed, compliance, and scale.
-                </p>
-                <div className="hero__actions">
-                    <Link href="/register" className="hero__cta-primary">Get Started Free →</Link>
-                    <Link href="/login" className="hero__cta-secondary">Sign In to Dashboard</Link>
-                </div>
-                <div className="hero__stat-strip">
-                    <div className="hero__stat"><span className="hero__stat-value">16+</span><span className="hero__stat-label">Core Modules</span></div>
-                    <div className="hero__stat"><span className="hero__stat-value">100%</span><span className="hero__stat-label">Double-Entry GL</span></div>
-                    <div className="hero__stat"><span className="hero__stat-value">Real-Time</span><span className="hero__stat-label">Financial Data</span></div>
-                    <div className="hero__stat"><span className="hero__stat-value">Role-Based</span><span className="hero__stat-label">Access Control</span></div>
-                </div>
-            </section>
+            {/* Animated Hero */}
+            <BackgroundPaths title="Intelligent ERP" />
 
             {/* Features Grid */}
             <section className="features-section">

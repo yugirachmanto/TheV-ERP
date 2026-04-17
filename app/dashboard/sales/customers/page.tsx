@@ -36,8 +36,11 @@ export default function CustomersPage() {
         fetchCustomers();
     }, []);
 
+    const [formError, setFormError] = useState<string | null>(null);
+
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();
+        setFormError(null);
         try {
             const res = await fetch('/api/sales/customers', {
                 method: 'POST',
@@ -56,9 +59,13 @@ export default function CustomersPage() {
                     billing_address: ''
                 });
                 fetchCustomers();
+            } else {
+                const data = await res.json();
+                setFormError(data.error || 'Failed to create customer');
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('Failed to create customer:', error);
+            setFormError(error.message || 'An unexpected error occurred');
         }
     };
 
@@ -70,7 +77,19 @@ export default function CustomersPage() {
                     <p className="text-secondary">Manage B2B and B2C client relationships and master data.</p>
                 </div>
                 <button 
-                    onClick={() => setShowNewModal(true)}
+                    onClick={() => {
+                        const code = `CUST-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+                        setNewCustomer({ 
+                            customer_code: code, 
+                            customer_name: '', 
+                            customer_type: 'B2B',
+                            email: '',
+                            phone: '',
+                            npwp: '',
+                            billing_address: ''
+                        });
+                        setShowNewModal(true);
+                    }}
                     className="btn btn-primary"
                     style={{ padding: '10px 20px', borderRadius: '12px', fontWeight: 600 }}
                 >
@@ -135,6 +154,11 @@ export default function CustomersPage() {
                             <button className="close-btn" onClick={() => setShowNewModal(false)}>&times;</button>
                         </div>
                         <form onSubmit={handleCreate} style={{ padding: '24px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                            {formError && (
+                                <div style={{ gridColumn: 'span 2', padding: '12px 16px', borderRadius: '8px', background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', fontSize: '14px' }}>
+                                    ⚠️ {formError}
+                                </div>
+                            )}
                             <div className="form-group">
                                 <label>Customer Code *</label>
                                 <input 
@@ -143,6 +167,7 @@ export default function CustomersPage() {
                                     onChange={(e) => setNewCustomer({ ...newCustomer, customer_code: e.target.value })} 
                                     required 
                                     placeholder="CUST-001"
+                                    style={{ background: 'rgba(99, 102, 241, 0.05)', fontWeight: 700, color: 'var(--primary)' }}
                                 />
                             </div>
                             <div className="form-group">

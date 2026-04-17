@@ -33,8 +33,10 @@ export default function LogisticsPage() {
             const sData = await sRes.json();
             const oData = await oRes.json();
             
-            setShipments(sData);
-            setOrders(oData.filter((o: any) => o.status === 'approved'));
+            if (Array.isArray(sData)) setShipments(sData);
+            if (Array.isArray(oData)) {
+                setOrders(oData.filter((o: any) => o.status === 'approved'));
+            }
             setSystemSettings(settings);
         } catch (error) {
             console.error('Failed to fetch logistics data:', error);

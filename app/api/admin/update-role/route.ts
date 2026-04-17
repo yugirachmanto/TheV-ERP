@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { recordAuditLog } from '@/lib/audit';
+import { createNotification } from '@/lib/notifications';
 
 // Initialize a Supabase client with the SERVICE ROLE key
 const supabaseAdmin = createAdminClient(
@@ -76,6 +77,16 @@ export async function POST(request: Request) {
             { role: targetProfile?.role || 'unknown' },
             { role: newRole }
         );
+
+        // Notification: notify the affected user
+        await createNotification({
+            userId: userId,
+            title: `Your role has been updated`,
+            message: `Changed from ${targetProfile?.role || 'unknown'} to ${newRole}`,
+            type: 'warning',
+            module: 'admin',
+            actionUrl: '/dashboard/admin/users',
+        });
 
         return NextResponse.json({ 
             success: true, 

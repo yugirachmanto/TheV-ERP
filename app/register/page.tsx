@@ -3,6 +3,8 @@
 import { useState, FormEvent, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
+import { SmokeyBackground } from '@/components/SmokeyBackground';
+import authStyles from '@/components/auth.module.css';
 
 type PlanTier = 'free' | 'pro';
 
@@ -128,8 +130,20 @@ export default function RegisterPage() {
   trialEndDate.setDate(trialEndDate.getDate() + 14);
 
   return (
-    <div className="onboard-page">
-      <div className="card">
+    <div className={`${authStyles.wrapper} onboard-page`} style={{ minHeight: '100vh', padding: '2rem 1rem', background: 'transparent' }}>
+      <SmokeyBackground color="#101538" />
+      <div 
+        className="card" 
+        style={{ 
+          position: 'relative', 
+          zIndex: 10, 
+          backdropFilter: 'blur(24px)', 
+          background: 'rgba(255, 255, 255, 0.05)', 
+          borderRadius: '1.5rem', 
+          border: '1px solid rgba(255,255,255,0.15)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
+        }}
+      >
         <div className="badge">
             <span className="badge-dot"></span> ERP SYSTEM — ONBOARDING
         </div>

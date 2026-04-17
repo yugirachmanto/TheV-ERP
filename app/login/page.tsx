@@ -4,6 +4,9 @@ import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
+import { User, Lock, ArrowRight } from 'lucide-react';
+import { SmokeyBackground } from '@/components/SmokeyBackground';
+import styles from '@/components/auth.module.css';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,7 +40,7 @@ export default function LoginPage() {
     setSuccessMsg('');
 
     if (!email) {
-      setErrorMsg('Please enter your email address above to reset your password.');
+      setErrorMsg('Please enter your email above to reset password.');
       return;
     }
 
@@ -55,44 +58,68 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login-wrapper">
-      <form className="login-card" onSubmit={handleSubmit}>
-        <Link href="/" className="login-card__logo" style={{ textDecoration: 'none' }}>dV</Link>
-        <h1>Welcome Back</h1>
-        <p>Sign in to d&apos;Virtue ERP</p>
+    <div className={styles.wrapper}>
+      <SmokeyBackground color="#101538" />
+      
+      <div className={styles.container}>
+        <div className={styles.title}>Welcome Back</div>
+        <p className={styles.subtitle}>Sign in to continue</p>
+        
+        {errorMsg && <div className={styles.alertError}>{errorMsg}</div>}
+        {successMsg && <div className={styles.alertSuccess}>{successMsg}</div>}
 
-        {errorMsg && (
-          <div style={{ color: 'var(--danger)', fontSize: '13px', background: 'rgba(239,68,68,0.1)', padding: '10px', borderRadius: '6px', marginBottom: '16px', textAlign: 'center' }}>
-            {errorMsg}
+        <form className={styles.form} onSubmit={handleSubmit}>
+          {/* Email Input */}
+          <div className={styles.inputGroup}>
+            <input
+              type="email"
+              id="email"
+              className={styles.input}
+              placeholder=" "
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <label htmlFor="email" className={styles.label}>
+              <User size={16} className={styles.icon} />
+              Email Address
+            </label>
           </div>
-        )}
-        {successMsg && (
-          <div style={{ color: '#10b981', fontSize: '13px', background: 'rgba(16,185,129,0.1)', padding: '10px', borderRadius: '6px', marginBottom: '16px', textAlign: 'center' }}>
-            {successMsg}
+          
+          {/* Password Input */}
+          <div className={styles.inputGroup}>
+            <input
+              type="password"
+              id="password"
+              className={styles.input}
+              placeholder=" "
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <label htmlFor="password" className={styles.label}>
+              <Lock size={16} className={styles.icon} />
+              Password
+            </label>
           </div>
-        )}
 
-        <div className="login-card__field">
-          <label htmlFor="email">Email Address</label>
-          <input id="email" type="email" placeholder="admin@virtue.co.id" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </div>
+          <div className={styles.forgotPassword}>
+             <Link href="/" className={styles.footerLink} style={{ fontWeight: 'normal', fontSize: '0.75rem' }}>← Home</Link>
+             <a href="#" onClick={handleResetPassword}>Forgot Password?</a>
+          </div>
+          
+          <button type="submit" className={styles.submitBtn} disabled={loading}>
+            {loading ? 'Processing...' : 'Sign In'}
+            {!loading && <ArrowRight className={styles.arrowIcon} />}
+          </button>
 
-        <div className="login-card__field">
-          <label htmlFor="password">Password</label>
-          <input id="password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
+          {/* Google Login removed as requested */}
 
-        <button className="login-card__btn" type="submit" disabled={loading}>
-          {loading ? 'Processing…' : 'Sign In'}
-        </button>
-
-        <div className="login-card__footer">
-          Forgot your password? <a href="#" onClick={handleResetPassword}>Reset it here</a>
-        </div>
-        <div className="login-card__footer" style={{ marginTop: '8px' }}>
-          No account yet? <Link href="/register">Create one →</Link>
-        </div>
-      </form>
+        </form>
+         <p className={styles.footerText}>
+          Don&apos;t have an account? <Link href="/register" className={styles.footerLink}>Sign Up</Link>
+        </p>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { recordAuditLog } from '@/lib/audit';
+import { createNotification } from '@/lib/notifications';
 
 // Admin client for writes (bypasses RLS)
 const supabaseAdmin = createAdminClient(
@@ -139,6 +140,17 @@ export async function POST(request: Request) {
             { lead_name, company_name, expected_value }
         );
 
+        // Notification: new lead created
+        await createNotification({
+            userId: ctx.user.id,
+            title: `New lead: ${lead_name}`,
+            message: company_name ? `Company: ${company_name}` : 'Lead added to pipeline',
+            type: 'success',
+            module: 'crm',
+            actionUrl: '/dashboard/sales/crm',
+            organizationId: ctx.profile.organization_id,
+        });
+
         return NextResponse.json(lead, { status: 201 });
     } catch (error: any) {
         return NextResponse.json(
@@ -194,6 +206,20 @@ export async function PATCH(request: Request) {
             oldLead,
             updatePayload
         );
+
+        // Notification: status changed
+        if (status && oldLead && status !== oldLead.status) {
+            const assignedTo = oldLead.assigned_to || ctx.user.id;
+            await createNotification({
+                userId: assignedTo,
+                title: `Lead "${lead?.lead_name || oldLead.lead_name}" → ${status.replace('_', ' ')}`,
+                message: status === 'closed_won' ? '🎉 Deal closed!' : `Pipeline stage updated`,
+                type: status === 'closed_won' ? 'success' : status === 'closed_lost' ? 'warning' : 'info',
+                module: 'crm',
+                actionUrl: '/dashboard/sales/crm',
+                organizationId: ctx.profile.organization_id,
+            });
+        }
 
         return NextResponse.json(lead, { status: 200 });
     } catch (error: any) {

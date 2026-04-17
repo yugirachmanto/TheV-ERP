@@ -188,45 +188,45 @@ export default function JournalPage() {
 
             {showModal && (
                 <div className="modal-overlay" onClick={() => setShowModal(false)} style={{ alignItems: 'flex-start', paddingTop: '5vh' }}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: '900px', maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto' }}>
-                        <div className="modal-header">
-                            <h2>Post Manual Journal Entry</h2>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: '850px', maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto' }}>
+                        <div className="modal-header" style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-light)' }}>
+                            <h2 style={{ fontSize: '18px', margin: 0 }}>Post Manual Journal Entry</h2>
                             <button className="close-btn" onClick={() => setShowModal(false)}>&times;</button>
                         </div>
-                        <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '20px', marginBottom: '24px' }}>
+                        <form onSubmit={handleSubmit} style={{ padding: '20px 24px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px', marginBottom: '20px' }}>
                                 <div className="form-group">
-                                    <label>Posting Date *</label>
+                                    <label style={{ fontSize: '13px', marginBottom: '6px', display: 'block', color: 'var(--text-secondary)' }}>Posting Date *</label>
                                     <input 
                                         type="date" 
                                         value={date} 
                                         onChange={(e) => setDate(e.target.value)} 
                                         required 
-                                        style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+                                        style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label>General Description</label>
+                                    <label style={{ fontSize: '13px', marginBottom: '6px', display: 'block', color: 'var(--text-secondary)' }}>General Description</label>
                                     <input 
                                         type="text" 
                                         value={description} 
                                         onChange={(e) => setDescription(e.target.value)} 
                                         placeholder="e.g. Monthly rent accrual"
-                                        style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+                                        style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                                     />
                                 </div>
                             </div>
 
-                            <div style={{ background: 'var(--bg-element)', padding: '16px', borderRadius: '12px', marginBottom: '24px' }}>
-                                <h3 style={{ fontSize: '14px', marginBottom: '16px', color: 'var(--text-secondary)' }}>Ledger Lines</h3>
+                            <div style={{ background: 'var(--bg-sidebar-hover)', padding: '16px', borderRadius: '8px', marginBottom: '20px' }}>
+                                <h3 style={{ fontSize: '13px', marginBottom: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>Ledger Lines</h3>
                                 
                                 {lines.map((line, index) => (
-                                    <div key={index} style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr 40px', gap: '12px', marginBottom: '12px', alignItems: 'center' }}>
+                                    <div key={index} style={{ display: 'grid', gridTemplateColumns: '2.5fr 2fr 1fr 1fr 30px', gap: '10px', marginBottom: '10px', alignItems: 'center' }}>
                                         <select 
                                             value={line.account_id}
                                             onChange={(e) => handleLineChange(index, 'account_id', e.target.value)}
                                             required
-                                            style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+                                            style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                                         >
                                             <option value="">Select Account...</option>
                                             {accounts.map(acc => (
@@ -240,7 +240,7 @@ export default function JournalPage() {
                                             placeholder="Line Description (Optional)" 
                                             value={line.description}
                                             onChange={(e) => handleLineChange(index, 'description', e.target.value)}
-                                            style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+                                            style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                                         />
                                         <input 
                                             type="number" 
@@ -249,7 +249,7 @@ export default function JournalPage() {
                                             step="0.01"
                                             value={line.debit || ''}
                                             onChange={(e) => handleLineChange(index, 'debit', e.target.value)}
-                                            style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+                                            style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                                         />
                                         <input 
                                             type="number" 
@@ -258,13 +258,13 @@ export default function JournalPage() {
                                             step="0.01"
                                             value={line.credit || ''}
                                             onChange={(e) => handleLineChange(index, 'credit', e.target.value)}
-                                            style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+                                            style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px' }}
                                         />
                                         <button 
                                             type="button" 
                                             onClick={() => handleRemoveLine(index)}
                                             disabled={lines.length <= 2}
-                                            style={{ color: 'var(--danger)', background: 'transparent', border: 'none', cursor: lines.length > 2 ? 'pointer' : 'not-allowed', opacity: lines.length > 2 ? 1 : 0.5 }}
+                                            style={{ color: 'var(--danger)', background: 'transparent', border: 'none', cursor: lines.length > 2 ? 'pointer' : 'not-allowed', opacity: lines.length > 2 ? 1 : 0.5, fontSize: '18px' }}
                                         >
                                             &times;
                                         </button>
@@ -274,23 +274,23 @@ export default function JournalPage() {
                                 <button 
                                     type="button" 
                                     onClick={handleAddLine}
-                                    style={{ color: 'var(--primary)', background: 'transparent', border: 'none', fontWeight: 600, cursor: 'pointer', marginTop: '8px' }}
+                                    style={{ color: 'var(--primary)', background: 'transparent', border: 'none', fontWeight: 600, cursor: 'pointer', marginTop: '4px', fontSize: '13px' }}
                                 >
                                     + Add Another Line
                                 </button>
                             </div>
 
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '24px' }}>
-                                <div style={{ background: 'var(--bg-surface)', padding: '16px', borderRadius: '12px', border: `1px solid ${isBalanced ? 'var(--border-light)' : '#ef4444'}`, minWidth: '300px' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px' }}>
+                                <div style={{ background: 'var(--bg-surface)', padding: '12px 16px', borderRadius: '8px', border: `1px solid ${isBalanced ? 'var(--border-light)' : '#ef4444'}`, minWidth: '280px', fontSize: '13px' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
                                         <span className="text-secondary">Sum of Debits:</span>
                                         <span style={{ fontWeight: 600 }}>{formatCurrency(totalDebit, systemSettings.currency_symbol, systemSettings.currency_code)}</span>
                                     </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
                                         <span className="text-secondary">Sum of Credits:</span>
                                         <span style={{ fontWeight: 600 }}>{formatCurrency(totalCredit, systemSettings.currency_symbol, systemSettings.currency_code)}</span>
                                     </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-light)', paddingTop: '8px', marginTop: '8px' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-light)', paddingTop: '6px', marginTop: '6px' }}>
                                         <span className="text-secondary" style={{ fontWeight: 600 }}>Difference:</span>
                                         <span style={{ fontWeight: 700, color: isBalanced ? '#10b981' : '#ef4444' }}>
                                             {formatCurrency(Math.abs(totalDebit - totalCredit), systemSettings.currency_symbol, systemSettings.currency_code)}
@@ -300,17 +300,17 @@ export default function JournalPage() {
                             </div>
 
                             {errorMsg && (
-                                <div style={{ background: '#ef444415', color: '#ef4444', padding: '16px', borderRadius: '8px', marginBottom: '24px', fontWeight: 500 }}>
+                                <div style={{ background: '#ef444415', color: '#ef4444', padding: '12px', borderRadius: '6px', marginBottom: '20px', fontWeight: 500, fontSize: '13px' }}>
                                     {errorMsg}
                                 </div>
                             )}
 
-                            <div style={{ display: 'flex', gap: '12px' }}>
-                                <button type="submit" className="btn btn-primary" style={{ flex: 1, padding: '12px', borderRadius: '8px' }} disabled={loading || !isBalanced}>
-                                    {loading ? 'Posting...' : 'Post General Journal'}
-                                </button>
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} style={{ flex: 1, padding: '12px', borderRadius: '8px' }}>
+                            <div style={{ display: 'flex', gap: '10px' }}>
+                                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)} style={{ flex: 1, padding: '10px', borderRadius: '6px', fontSize: '13px' }}>
                                     Cancel
+                                </button>
+                                <button type="submit" className="btn btn-primary" style={{ flex: 2, padding: '10px', borderRadius: '6px', fontSize: '13px' }} disabled={loading || !isBalanced}>
+                                    {loading ? 'Posting...' : 'Post General Journal'}
                                 </button>
                             </div>
                         </form>

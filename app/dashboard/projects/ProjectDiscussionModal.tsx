@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { createClient } from '@/lib/supabase/client';
 
 interface Attachment {
@@ -34,12 +35,12 @@ interface ProjectDiscussionModalProps {
     onClose: () => void;
 }
 
+
 export default function ProjectDiscussionModal({ project, onClose }: ProjectDiscussionModalProps) {
-    console.log('🏗️ ProjectDiscussionModal is mounting for project:', project.id);
     const supabase = createClient();
     const [messages, setMessages] = useState<Message[]>([]);
     const [loading, setLoading] = useState(true);
-    const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'live' | 'error' | 'disconnected'>('connecting');
+    const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'live' | 'error'>('connecting');
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [content, setContent] = useState('');
     const [uploading, setUploading] = useState(false);
@@ -50,45 +51,44 @@ export default function ProjectDiscussionModal({ project, onClose }: ProjectDisc
 
     const handleRefresh = async () => {
         try {
-            console.log('🔄 Manually refreshing messages...');
             const res = await fetch(`/api/projects/discussions?project_id=${project.id}`);
             if (res.ok) {
                 const data = await res.json();
-                setMessages(data);
-                console.log(`✅ Loaded ${data.length} messages.`);
+                if (Array.isArray(data)) {
+                    setMessages(data);
+                    setConnectionStatus('live');
+                } else {
+                    console.error('Unexpected response:', data);
+                    setConnectionStatus('error');
+                }
+            } else {
+                console.error('Fetch failed:', res.status);
+                setConnectionStatus('error');
             }
         } catch (e) {
             console.error('Refresh failed:', e);
+            setConnectionStatus('error');
         }
     };
 
     // 1. Fetch Auth User and Initial Messages
     useEffect(() => {
         const initData = async () => {
-            console.log('🕒 Initializing data...');
             setLoading(true);
             try {
-                console.log('🔑 Checking Supabase session...');
-                const { data: { user }, error: authError } = await supabase.auth.getUser();
-                if (authError) console.error('❌ Auth Error:', authError);
-                
+                const { data: { user } } = await supabase.auth.getUser();
                 if (user) {
-                    console.log('👤 User found:', user.email);
                     const { data: profile } = await supabase
                         .from('profiles')
                         .select('*')
                         .eq('id', user.id)
                         .single();
                     setCurrentUser({ ...user, ...profile });
-                } else {
-                    console.warn('⚠️ No user session found!');
                 }
-
-                // Initial messages load
                 await handleRefresh();
-                
             } catch (error) {
                 console.error('Failed to init discussion:', error);
+                setConnectionStatus('error');
             } finally {
                 setLoading(false);
             }
@@ -97,51 +97,13 @@ export default function ProjectDiscussionModal({ project, onClose }: ProjectDisc
         if (project.id) initData();
     }, [project.id]);
 
-    // 2. Subscribe to Realtime Updates
+    // 2. Poll for new messages every 5 seconds (replaces unreliable Realtime)
     useEffect(() => {
         if (!project.id) return;
-
-        console.log('🔌 STARTING Real-time subscription for:', project.id);
-        setConnectionStatus('connecting');
-        
-        const channel = supabase
-            .channel(`project_chat_${project.id}`)
-            .on(
-                'postgres_changes', 
-                { 
-                    event: 'INSERT', 
-                    schema: 'public', 
-                    table: 'project_discussions',
-                    filter: `project_id=eq.${project.id}`
-                },
-                (payload: any) => {
-                    console.log('🔥 NEW MESSAGE VIA REALTIME:', payload);
-                    setMessages(prev => {
-                        if (prev.some(m => m.id === payload.new.id)) return prev;
-                        return [...prev, payload.new as Message];
-                    });
-                }
-            )
-            .subscribe((status: string, err?: Error) => {
-                console.log(`📡 Real-time status for project ${project.id}:`, status);
-                if (err) {
-                    console.error('❌ Real-time subscription error:', err);
-                    setConnectionStatus('error');
-                } else {
-                    if (status === 'SUBSCRIBED') {
-                        setConnectionStatus('live');
-                    } else if (status === 'CLOSED') {
-                        setConnectionStatus('disconnected');
-                    } else if (status === 'CHANNEL_ERROR') {
-                        setConnectionStatus('error');
-                    }
-                }
-            });
-
-        return () => {
-            console.log('🔌 CLEANUP: Removing channel for project:', project.id);
-            supabase.removeChannel(channel);
-        };
+        const interval = setInterval(() => {
+            handleRefresh();
+        }, 5000);
+        return () => clearInterval(interval);
     }, [project.id]);
 
     useEffect(() => {
@@ -223,6 +185,8 @@ export default function ProjectDiscussionModal({ project, onClose }: ProjectDisc
                 });
                 setContent('');
                 setPendingAttachments([]);
+                // Force refresh to ensure consistency
+                setTimeout(() => handleRefresh(), 300);
             } else {
                 const errorCode = data.code ? ` [${data.code}]` : '';
                 const errorHint = data.hint ? `\nHint: ${data.hint}` : '';
@@ -235,7 +199,7 @@ export default function ProjectDiscussionModal({ project, onClose }: ProjectDisc
         }
     };
 
-    return (
+    return createPortal(
         <div className="modal-overlay" onClick={onClose} style={{ zIndex: 10000 }}>
             <div 
                 className="modal-content chat-room-content" 
@@ -613,6 +577,7 @@ export default function ProjectDiscussionModal({ project, onClose }: ProjectDisc
                     }
                 `}</style>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

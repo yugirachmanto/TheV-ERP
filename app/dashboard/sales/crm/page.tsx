@@ -56,6 +56,13 @@ export default function CRMPage() {
     const [selectedDetailLead, setSelectedDetailLead] = useState<Lead | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    // ── Filter & Sort State ──
+    const [searchQuery, setSearchQuery] = useState('');
+    const [filterStatus, setFilterStatus] = useState('all');
+    const [filterSource, setFilterSource] = useState('all');
+    const [sortField, setSortField] = useState<'lead_name' | 'expected_value' | 'updated_at' | 'created_at'>('updated_at');
+    const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+
     const [newLead, setNewLead] = useState({
         lead_name: '',
         company_name: '',
@@ -259,6 +266,37 @@ export default function CRMPage() {
     const wonLeads = leads.filter(l => l.status === 'closed_won');
     const openLeads = leads.filter(l => !['closed_won', 'closed_lost'].includes(l.status));
 
+    // ── Apply Filters & Sorting ──
+    const filteredLeads = leads.filter(l => {
+        if (filterStatus !== 'all' && l.status !== filterStatus) return false;
+        if (filterSource !== 'all' && l.source !== filterSource) return false;
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase();
+            const matchesName = l.lead_name?.toLowerCase().includes(q);
+            const matchesCompany = l.company_name?.toLowerCase().includes(q);
+            const matchesEmail = l.email?.toLowerCase().includes(q);
+            if (!matchesName && !matchesCompany && !matchesEmail) return false;
+        }
+        return true;
+    }).sort((a, b) => {
+        let va: any, vb: any;
+        if (sortField === 'lead_name') { va = a.lead_name.toLowerCase(); vb = b.lead_name.toLowerCase(); }
+        else if (sortField === 'expected_value') { va = a.expected_value || 0; vb = b.expected_value || 0; }
+        else if (sortField === 'updated_at') { va = new Date(a.updated_at).getTime(); vb = new Date(b.updated_at).getTime(); }
+        else { va = new Date(a.created_at).getTime(); vb = new Date(b.created_at).getTime(); }
+        if (va < vb) return sortDir === 'asc' ? -1 : 1;
+        if (va > vb) return sortDir === 'asc' ? 1 : -1;
+        return 0;
+    });
+
+    const uniqueSources = Array.from(new Set(leads.map(l => l.source).filter(Boolean)));
+
+    const toggleSort = (field: typeof sortField) => {
+        if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+        else { setSortField(field); setSortDir('asc'); }
+    };
+    const sortIcon = (field: typeof sortField) => sortField === field ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '';
+
     return (
         <div className="admin-page">
             <header className="dashboard__header">
@@ -340,35 +378,62 @@ export default function CRMPage() {
                 ))}
             </div>
 
+            {/* Filter Bar */}
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '18px', padding: '0 24px' }}>
+                <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '320px' }}>
+                    <input
+                        type="text"
+                        placeholder="Search leads, companies, emails…"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        style={{ width: '100%', padding: '9px 14px 9px 36px', borderRadius: '10px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px', fontFamily: 'inherit', outline: 'none' }}
+                    />
+                    <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontSize: '14px', pointerEvents: 'none' }}>🔍</span>
+                </div>
+                <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}
+                    style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px', fontFamily: 'inherit', cursor: 'pointer' }}>
+                    <option value="all">All Statuses</option>
+                    {Object.entries(STATUS_CONFIG).map(([key, cfg]) => <option key={key} value={key}>{cfg.label}</option>)}
+                </select>
+                <select value={filterSource} onChange={(e) => setFilterSource(e.target.value)}
+                    style={{ padding: '9px 12px', borderRadius: '10px', border: '1px solid var(--border-light)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '13px', fontFamily: 'inherit', cursor: 'pointer' }}>
+                    <option value="all">All Sources</option>
+                    {uniqueSources.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+                {(searchQuery || filterStatus !== 'all' || filterSource !== 'all') && (
+                    <button onClick={() => { setSearchQuery(''); setFilterStatus('all'); setFilterSource('all'); }}
+                        style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'rgba(239,68,68,0.08)', color: '#ef4444', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+                        ✕ Clear
+                    </button>
+                )}
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, marginLeft: 'auto' }}>
+                    {filteredLeads.length} of {leads.length} leads
+                </span>
+            </div>
+
             <div className="dashboard__content">
                 <div className="panel">
                     <div className="table-responsive">
                         <table className="data-table">
                             <thead>
                                 <tr>
-                                    <th>Lead / Contact</th>
+                                    <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('lead_name')}>Lead / Contact{sortIcon('lead_name')}</th>
                                     <th>Email</th>
-                                    <th>Est. Value</th>
+                                    <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('expected_value')}>Est. Value{sortIcon('expected_value')}</th>
                                     <th>Source</th>
                                     <th>Status</th>
-                                    <th>Last Updated</th>
+                                    <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('updated_at')}>Last Updated{sortIcon('updated_at')}</th>
                                     <th className="text-right" colSpan={2}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {loading ? (
                                     <tr><td colSpan={8} className="text-center py-8 text-secondary">Loading CRM leads...</td></tr>
-                                ) : leads.length > 0 ? (() => {
-                                    // Group leads by company_name, preserving order
-                                    const groups: { company: string; items: typeof leads }[] = [];
+                                ) : filteredLeads.length > 0 ? (() => {
+                                    // Group leads by company_name, preserving sort order
+                                    const groups: { company: string; items: typeof filteredLeads }[] = [];
                                     const seen = new Map<string, number>();
-                                    const sorted = [...leads].sort((a, b) => {
-                                        const ca = (a.company_name || '').toLowerCase();
-                                        const cb = (b.company_name || '').toLowerCase();
-                                        if (ca < cb) return -1;
-                                        if (ca > cb) return 1;
-                                        return 0;
-                                    });
+                                    const sorted = filteredLeads;
                                     sorted.forEach(l => {
                                         const key = l.company_name || '— No Company —';
                                         if (!seen.has(key)) {
@@ -463,9 +528,9 @@ export default function CRMPage() {
                                     <tr>
                                         <td colSpan={8} className="text-center py-12 text-secondary">
                                             <div style={{ padding: '40px 0' }}>
-                                                <div style={{ fontSize: '40px', marginBottom: '12px' }}>📋</div>
-                                                <div style={{ fontWeight: 600, marginBottom: '6px' }}>Pipeline is empty</div>
-                                                <div style={{ fontSize: '13px' }}>Add a lead manually or import a CSV to get started.</div>
+                                                <div style={{ fontSize: '40px', marginBottom: '12px' }}>{leads.length > 0 ? '🔍' : '📋'}</div>
+                                                <div style={{ fontWeight: 600, marginBottom: '6px' }}>{leads.length > 0 ? 'No leads match your filters' : 'Pipeline is empty'}</div>
+                                                <div style={{ fontSize: '13px' }}>{leads.length > 0 ? 'Try adjusting your search or filters.' : 'Add a lead manually or import a CSV to get started.'}</div>
                                             </div>
                                         </td>
                                     </tr>
